@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profit Factor - Detector de Cuellos de Botella</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .brand-color { color: #00adc0; }
+        .bg-brand { background-color: #00adc0; }
+        .border-brand { border-color: #00adc0; }
+        
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        .option-btn {
+            transition: all 0.2s ease;
+            text-align: left;
+            border: 2px solid #f1f5f9;
+        }
+
+        .option-btn:hover {
+            border-color: #00adc0;
+            background-color: #f0fdfa;
+        }
+
+        .option-btn.selected {
+            border-color: #00adc0;
+            background-color: #f0fdfa;
+            box-shadow: 0 4px 6px -1px rgba(0, 173, 192, 0.1);
+        }
+
+        .progress-bar {
+            height: 6px;
+            background-color: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #00adc0;
+            transition: width 0.4s ease;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
+
+    <div class="max-w-2xl w-full">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-900">Profit <span class="brand-color">Factor</span></h1>
+            <p class="text-gray-500 font-medium text-sm mt-1 uppercase tracking-widest">¿Dónde está trabado tu negocio?</p>
+        </div>
+
+        <!-- Pantalla de Inicio -->
+        <div id="welcome-screen" class="card p-8 text-center">
+            <div class="text-5xl mb-6">⚙️</div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Descubre qué te impide escalar</h2>
+            <p class="text-gray-600 mb-8 leading-relaxed">
+                Después de 25 años gestionando negocios, sé que el problema no suele ser "falta de talento". Es un cuello de botella técnico. Identifícalo en 2 minutos.
+            </p>
+            <button onclick="startAudit()" class="w-full bg-brand text-white font-bold py-4 rounded-2xl hover:brightness-110 transition-all shadow-lg text-lg">
+                Iniciar Diagnóstico →
+            </button>
+        </div>
+
+        <!-- Pantalla de Preguntas -->
+        <div id="question-screen" class="hidden">
+            <div class="mb-6">
+                <div class="flex justify-between items-end mb-2">
+                    <span id="category-tag" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Atracción de Clientes</span>
+                    <span id="step-counter" class="text-xs font-bold brand-color">Pregunta 1/9</span>
+                </div>
+                <div class="progress-bar">
+                    <div id="progress-fill" class="progress-fill" style="width: 11%"></div>
+                </div>
+            </div>
+
+            <div class="card p-6 md:p-10">
+                <h3 id="question-text" class="text-xl font-bold text-gray-800 mb-8 leading-tight">¿Cómo llegan la mayoría de tus clientes nuevos?</h3>
+                
+                <div id="options-container" class="space-y-4">
+                    <!-- Opciones dinámicas -->
+                </div>
+
+                <div class="mt-10 pt-6 border-t border-gray-50 flex justify-between items-center">
+                    <button id="prev-btn" onclick="prevQuestion()" class="text-gray-400 font-bold text-sm hover:text-gray-600 opacity-0 pointer-events-none transition-all">Anterior</button>
+                    <button id="next-btn" onclick="nextQuestion()" class="bg-gray-100 text-gray-400 font-bold px-8 py-3 rounded-xl cursor-not-allowed transition-all">Siguiente</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantalla de Resultados -->
+        <div id="result-screen" class="hidden">
+            <div class="card p-8 md:p-12 border-t-8 border-brand">
+                <div class="text-center mb-8">
+                    <h2 class="text-sm font-bold text-gray-400 uppercase tracking-[0.2em] mb-2">Resultado Final</h2>
+                    <h3 class="text-2xl font-black text-gray-900 leading-tight">Tu Cuello de Botella está en:</h3>
+                    <div id="bottleneck-tag" class="mt-4 inline-block bg-brand/10 text-brand px-6 py-2 rounded-full font-black text-xl border border-brand/20">
+                        SISTEMA DE VENTAS
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                        <h4 class="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                            <span>🔍</span> El Diagnóstico:
+                        </h4>
+                        <p id="analysis-text" class="text-sm text-gray-600 leading-relaxed italic">
+                            Análisis cargando...
+                        </p>
+                    </div>
+
+                    <div class="bg-cyan-50 p-6 rounded-2xl border border-brand/10">
+                        <h4 class="font-bold brand-color mb-2">Consejo Profit Factor:</h4>
+                        <p id="advice-text" class="text-sm text-gray-700 leading-relaxed">
+                            Consejo cargando...
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-10 space-y-4">
+                    <button onclick="window.open('https://calendly.com/fernadomesa/diagnostico-gratuito', '_blank')" class="w-full bg-gray-900 text-white font-bold py-5 rounded-2xl hover:scale-[1.02] transition-all shadow-xl text-lg flex items-center justify-center gap-3">
+                        Agenda un diagnóstico personalizado gratuito
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-width="2" stroke-linecap="round"/></svg>
+                    </button>
+                    <p class="text-center text-[10px] text-gray-400 uppercase font-bold tracking-widest">No pierdas más tiempo arreglando el tubo equivocado.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const questions = [
+            // CATEGORÍA: CAPTACIÓN
+            {
+                cat: "Captación de Prospectos",
+                text: "¿Cómo llegan la mayoría de tus clientes nuevos?",
+                options: [
+                    { text: "Dependo 100% de referidos y de que el teléfono suene", points: 1, type: "captacion" },
+                    { text: "Hago networking o publicaciones esporádicas", points: 2, type: "captacion" },
+                    { text: "Tengo un sistema que atrae prospectos calificados cada semana", points: 3, type: "captacion" }
+                ]
+            },
+            {
+                cat: "Captación de Prospectos",
+                text: "Si hoy dejas de recibir referidos... ¿cuánto dura tu negocio?",
+                options: [
+                    { text: "Menos de un mes, entraría en pánico", points: 1, type: "captacion" },
+                    { text: "Tengo algo de ahorros, pero no sé cómo conseguir más", points: 2, type: "captacion" },
+                    { text: "Nada, tengo el control de mi flujo de prospectos", points: 3, type: "captacion" }
+                ]
+            },
+            {
+                cat: "Captación de Prospectos",
+                text: "¿Sabes exactamente cuánto te cuesta atraer a un cliente nuevo?",
+                options: [
+                    { text: "Ni idea, nunca lo he medido", points: 1, type: "captacion" },
+                    { text: "Tengo una idea vaga, pero no es predecible", points: 2, type: "captacion" },
+                    { text: "Sí, conozco mis números de adquisición al detalle", points: 3, type: "captacion" }
+                ]
+            },
+            // CATEGORÍA: VENTAS
+            {
+                cat: "Sistema de Ventas",
+                text: "¿Cómo es tu proceso de cierre de ventas?",
+                options: [
+                    { text: "Improviso en cada llamada según lo que el cliente necesite", points: 1, type: "ventas" },
+                    { text: "Tengo una estructura básica, pero a veces me ganan por precio", points: 2, type: "ventas" },
+                    { text: "Tengo un guion y un sistema de filtrado probado", points: 3, type: "ventas" }
+                ]
+            },
+            {
+                cat: "Sistema de Ventas",
+                text: "¿Con qué frecuencia te dicen 'está muy caro' o 'déjame pensarlo'?",
+                options: [
+                    { text: "Casi siempre, siento que compito solo por precio", points: 1, type: "ventas" },
+                    { text: "A veces, trato de justificar mi valor pero me cuesta", points: 2, type: "ventas" },
+                    { text: "Casi nunca, el cliente ya sabe que soy la mejor opción", points: 3, type: "ventas" }
+                ]
+            },
+            {
+                cat: "Sistema de Ventas",
+                text: "¿Tienes una oferta clara que sea diferente a la de los demás?",
+                options: [
+                    { text: "Vendo servicios de contabilidad/finanzas estándar", points: 1, type: "ventas" },
+                    { text: "Tengo algunos diferenciales, pero no son potentes", points: 2, type: "ventas" },
+                    { text: "Tengo una oferta irresistible enfocada en resultados", points: 3, type: "ventas" }
+                ]
+            },
+            // CATEGORÍA: ENTREGA
+            {
+                cat: "Entrega del Servicio",
+                text: "¿Cómo está tu agenda hoy mismo?",
+                options: [
+                    { text: "Explotada. Trabajo más de 10 horas y no me alcanza el tiempo", points: 1, type: "entrega" },
+                    { text: "Lleno, pero trato de organizarme como puedo", points: 2, type: "entrega" },
+                    { text: "Organizada, tengo tiempo para pensar y vender", points: 3, type: "entrega" }
+                ]
+            },
+            {
+                cat: "Entrega del Servicio",
+                text: "¿Tienes procesos escritos para que alguien más haga el trabajo?",
+                options: [
+                    { text: "No, todo está en mi cabeza, si no estoy yo, nada funciona", points: 1, type: "entrega" },
+                    { text: "Tengo algunas notas, pero dependo mucho de mi presencia", points: 2, type: "entrega" },
+                    { text: "Sí, el negocio corre sin que yo meta las manos en todo", points: 3, type: "entrega" }
+                ]
+            },
+            {
+                cat: "Entrega del Servicio",
+                text: "¿Te sientes 'rehén' de tus clientes actuales?",
+                options: [
+                    { text: "Sí, no puedo despedir a los malos porque necesito el dinero", points: 1, type: "entrega" },
+                    { text: "A veces, me cuesta poner límites", points: 2, type: "entrega" },
+                    { text: "No, yo elijo con quién trabajar y con quién no", points: 3, type: "entrega" }
+                ]
+            }
+        ];
+
+        let currentQ = 0;
+        let scores = { captacion: 0, ventas: 0, entrega: 0 };
+        let selections = new Array(questions.length).fill(null);
+
+        function startAudit() {
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('question-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQ];
+            document.getElementById('question-text').textContent = q.text;
+            document.getElementById('category-tag').textContent = q.cat;
+            document.getElementById('step-counter').textContent = `Pregunta ${currentQ + 1}/${questions.length}`;
+            document.getElementById('progress-fill').style.width = `${((currentQ + 1) / questions.length) * 100}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn w-full p-5 rounded-2xl font-medium text-gray-700 flex items-center gap-4 ${selections[currentQ] === idx ? 'selected' : ''}`;
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold flex-shrink-0">${String.fromCharCode(65 + idx)}</span>
+                    <span>${opt.text}</span>
+                `;
+                btn.onclick = () => selectOption(idx);
+                container.appendChild(btn);
+            });
+
+            // Nav
+            document.getElementById('prev-btn').style.opacity = currentQ > 0 ? "1" : "0";
+            document.getElementById('prev-btn').style.pointerEvents = currentQ > 0 ? "auto" : "none";
+            
+            const nextBtn = document.getElementById('next-btn');
+            if (selections[currentQ] !== null) {
+                nextBtn.classList.remove('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+                nextBtn.classList.add('bg-brand', 'text-white', 'hover:brightness-110');
+            } else {
+                nextBtn.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+                nextBtn.classList.remove('bg-brand', 'text-white', 'hover:brightness-110');
+            }
+        }
+
+        function selectOption(idx) {
+            selections[currentQ] = idx;
+            showQuestion();
+        }
+
+        function nextQuestion() {
+            if (selections[currentQ] === null) return;
+            if (currentQ < questions.length - 1) {
+                currentQ++;
+                showQuestion();
+            } else {
+                calculateResults();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQ > 0) {
+                currentQ--;
+                showQuestion();
+            }
+        }
+
+        function calculateResults() {
+            scores = { captacion: 0, ventas: 0, entrega: 0 };
+            selections.forEach((selIdx, qIdx) => {
+                const q = questions[qIdx];
+                const opt = q.options[selIdx];
+                scores[opt.type] += opt.points;
+            });
+
+            // Identificar el cuello de botella (el score más bajo)
+            const entries = Object.entries(scores);
+            entries.sort((a, b) => a[1] - b[1]);
+            const bottleneck = entries[0][0]; // El tipo con menos puntos
+
+            displayResults(bottleneck);
+        }
+
+        function displayResults(type) {
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            const tag = document.getElementById('bottleneck-tag');
+            const analysis = document.getElementById('analysis-text');
+            const advice = document.getElementById('advice-text');
+
+            if (type === "captacion") {
+                tag.textContent = "CAPTACIÓN DE LEADS";
+                analysis.textContent = "Tu negocio es invisible. Dependes de la suerte y de que otros se acuerden de ti. Tienes talento, pero no tienes flujo. Estás a un mes de que los referidos se detengan para entrar en crisis.";
+                advice.textContent = "Necesitas dejar de ser un 'secreto' y construir un sistema que ponga tu oferta frente a personas que no te conocen pero necesitan tus resultados. Sin flujo, no hay libertad.";
+            } else if (type === "ventas") {
+                tag.textContent = "SISTEMA DE VENTAS";
+                analysis.textContent = "Atraes gente, pero no sabes cerrar. Te ven como un 'commodity' (un servicio común) y por eso te regatean. Estás perdiendo dinero en cada llamada por no tener un sistema de filtrado.";
+                advice.textContent = "El problema no es tu precio, es tu valor percibido. Necesitas dejar de improvisar en las ventas y usar una metodología que haga que el cliente te dé las gracias por cobrarle lo que vales.";
+            } else {
+                tag.textContent = "ENTREGA Y OPERACIÓN";
+                analysis.textContent = "Vendes bien, pero eres esclavo de tu propio éxito. No tienes un negocio, tienes un auto-empleo agotador. Si dejas de trabajar, el ingreso se detiene. Eres el cuello de botella de tu propia empresa.";
+                advice.textContent = "Es hora de estandarizar. Necesitas procesos que permitan que el negocio funcione sin que tú estés metido en el Excel 12 horas al día. Tu meta es ser el dueño, no el operario.";
+            }
+        }
+    </script>
+</body>
+</html>
